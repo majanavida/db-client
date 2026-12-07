@@ -134,7 +134,7 @@ class DatabaseClient:
         }
         columns = ('id', *fields)
         self.grid['columns'] = columns
-        self.grid.heading('id', text='Код')
+        self.grid.heading('id', text='ID')
         self.grid.column('id', width=60, minwidth=55, stretch=False, anchor='center')
         for column, label in fields.items():
             self.grid.heading(column, text=label)
@@ -185,7 +185,7 @@ class DatabaseClient:
         labels = ['']
         for key, value in rows:
             if not value:
-                value = f'Код {key}'
+                value = f'ID {key}'
             elif names[value] > 1:
                 value = f'{value} ({key})'
             labels.append(value)
@@ -293,7 +293,7 @@ class DatabaseClient:
             messagebox.showwarning('Удаление', 'Выберите запись в таблице')
             return
         key = selected[0]
-        if not messagebox.askyesno('Удаление', f'Удалить запись с кодом {key}?'):
+        if not messagebox.askyesno('Удаление', f'Удалить запись с ID {key}?'):
             return
         try:
             database.delete_row(self.connection, self.table, key)
