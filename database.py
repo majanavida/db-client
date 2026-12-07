@@ -127,8 +127,32 @@ def update_row(connection, table, values, key):
             raise ValueError('Запись больше не существует')
 
 
+def delete_unused_lookup(cursor, table, key):
+    query = sql.SQL('''
+        DELETE FROM {} AS lookup
+        WHERE lookup.{} = %s
+          AND NOT EXISTS (SELECT 1 FROM main WHERE main.{} = lookup.{})
+    ''').format(
+        sql.Identifier(table), sql.Identifier(TABLE_IDS[table]),
+        sql.Identifier(table), sql.Identifier(TABLE_IDS[table]),
+    )
+    cursor.execute(query, (key,))
+    return cursor.rowcount
+
+
 def delete_row(connection, table, key):
-    query = sql.SQL('DELETE FROM {} WHERE {} = %s').format(
-        sql.Identifier(table), sql.Identifier(TABLE_IDS[table]))
     with connection, connection.cursor() as cursor:
-        cursor.execute(query, (key,))
+        if table != 'main':
+            if not delete_unused_lookup(cursor, table, key):
+                raise ValueError('Значение используется в контактах или уже удалено')
+            return
+
+        cursor.execute(
+            'DELETE FROM main WHERE u_id = %s RETURNING fam, name, otc, street',
+            (key,),
+        )
+        references = cursor.fetchone()
+        if references:
+            for lookup, lookup_id in zip(('fam', 'name', 'otc', 'street'), references):
+                if lookup_id is not None:
+                    delete_unused_lookup(cursor, lookup, lookup_id)
